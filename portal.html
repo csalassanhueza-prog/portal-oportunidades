@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portal de Oportunidades — Mercado Público</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg: #f7f6f3;
+  --surface: #ffffff;
+  --surface2: #f0efe9;
+  --border: #e2e0d8;
+  --border2: #cccac0;
+  --text: #1a1916;
+  --text2: #6b6860;
+  --text3: #a09e98;
+  --accent: #1a4f8a;
+  --accent-bg: #e8f0fa;
+  --green: #1a6b3a;
+  --green-bg: #e6f4ec;
+  --amber: #8a4e00;
+  --amber-bg: #fef3e2;
+  --red: #8a1a1a;
+  --red-bg: #fde8e8;
+  --purple: #4a1a8a;
+  --purple-bg: #ede8fa;
+  --radius: 6px;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'IBM Plex Sans', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--bg); }
+body { font-family: var(--sans); color: var(--text); font-size: 13px; min-height: 100vh; }
+
+.layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+
+/* SIDEBAR */
+.sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 0; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.sidebar-logo { padding: 18px 16px 14px; border-bottom: 1px solid var(--border); }
+.sidebar-logo h1 { font-size: 11px; font-family: var(--mono); font-weight: 500; color: var(--accent); letter-spacing: .08em; text-transform: uppercase; }
+.sidebar-logo p { font-size: 10px; color: var(--text3); margin-top: 2px; font-family: var(--mono); }
+
+.sidebar-section { padding: 14px 14px 10px; border-bottom: 1px solid var(--border); }
+.sidebar-label { font-size: 9px; font-family: var(--mono); font-weight: 500; color: var(--text3); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; }
+
+/* Sector tree */
+.sector-item { margin-bottom: 2px; }
+.sector-btn { width: 100%; display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: var(--radius); border: none; background: transparent; color: var(--text2); font-size: 12px; font-family: var(--sans); cursor: pointer; text-align: left; transition: all .12s; }
+.sector-btn:hover { background: var(--surface2); color: var(--text); }
+.sector-btn.active { background: var(--accent-bg); color: var(--accent); font-weight: 500; }
+.sector-icon { font-size: 13px; width: 16px; text-align: center; flex-shrink: 0; }
+.sector-count { margin-left: auto; font-size: 10px; font-family: var(--mono); background: var(--surface2); padding: 1px 5px; border-radius: 3px; }
+.sector-btn.active .sector-count { background: rgba(26,79,138,.12); }
+.subsector-list { padding-left: 24px; }
+.subsector-btn { width: 100%; padding: 4px 8px; border-radius: var(--radius); border: none; background: transparent; color: var(--text3); font-size: 11px; font-family: var(--sans); cursor: pointer; text-align: left; transition: all .12s; display: flex; justify-content: space-between; }
+.subsector-btn:hover { color: var(--text); background: var(--surface2); }
+.subsector-btn.active { color: var(--accent); font-weight: 500; }
+
+/* Upload zone */
+.upload-zone { margin: 10px 14px; border: 1.5px dashed var(--border2); border-radius: var(--radius); padding: 14px; text-align: center; cursor: pointer; transition: all .15s; background: var(--surface2); }
+.upload-zone:hover { border-color: var(--accent); background: var(--accent-bg); }
+.upload-zone p { font-size: 11px; color: var(--text3); margin-top: 4px; font-family: var(--mono); }
+.upload-zone strong { font-size: 12px; color: var(--text2); }
+input[type=file] { display: none; }
+
+/* Postulaciones sidebar */
+.post-sidebar { padding: 10px 14px; flex: 1; }
+.post-count { font-size: 22px; font-weight: 300; color: var(--accent); font-family: var(--mono); }
+.post-mini { font-size: 10px; color: var(--text3); margin-bottom: 8px; font-family: var(--mono); }
+.btn-export { width: 100%; padding: 8px; border-radius: var(--radius); border: 1px solid var(--accent); background: transparent; color: var(--accent); font-size: 11px; font-family: var(--mono); cursor: pointer; transition: all .15s; margin-bottom: 6px; }
+.btn-export:hover { background: var(--accent); color: #fff; }
+.btn-clear { width: 100%; padding: 6px; border-radius: var(--radius); border: 1px solid var(--border2); background: transparent; color: var(--text3); font-size: 10px; font-family: var(--mono); cursor: pointer; }
+.btn-clear:hover { border-color: var(--red); color: var(--red); }
+
+/* MAIN */
+.main { display: flex; flex-direction: column; }
+
+/* Topbar */
+.topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; position: sticky; top: 0; z-index: 10; }
+.topbar-title { font-family: var(--mono); font-size: 12px; color: var(--text3); white-space: nowrap; }
+.search-wrap { position: relative; flex: 1; min-width: 180px; }
+.search-wrap input { width: 100%; padding: 6px 10px 6px 28px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface2); font-size: 12px; font-family: var(--sans); color: var(--text); outline: none; }
+.search-wrap input:focus { border-color: var(--accent); background: #fff; }
+.search-icon { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); color: var(--text3); font-size: 12px; }
+
+/* Filtros rápidos */
+.filter-row { background: var(--surface); border-bottom: 1px solid var(--border); padding: 8px 20px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.filter-group { display: flex; align-items: center; gap: 6px; }
+.filter-label { font-size: 10px; font-family: var(--mono); color: var(--text3); white-space: nowrap; }
+.filter-select { padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface2); font-size: 11px; font-family: var(--mono); color: var(--text); outline: none; cursor: pointer; }
+.filter-select:focus { border-color: var(--accent); }
+.filter-input { padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface2); font-size: 11px; font-family: var(--mono); color: var(--text); outline: none; width: 90px; }
+.filter-input:focus { border-color: var(--accent); }
+.filter-sep { width: 1px; height: 20px; background: var(--border); }
+.pill-btn { padding: 3px 10px; border-radius: 20px; border: 1px solid var(--border); background: transparent; font-size: 10px; font-family: var(--mono); color: var(--text2); cursor: pointer; transition: all .12s; white-space: nowrap; }
+.pill-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pill-btn:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+
+/* Stats bar */
+.stats-bar { display: flex; gap: 0; border-bottom: 1px solid var(--border); background: var(--surface2); }
+.stat { padding: 8px 18px; border-right: 1px solid var(--border); }
+.stat:last-child { border-right: none; }
+.stat-val { font-size: 17px; font-weight: 400; font-family: var(--mono); color: var(--text); }
+.stat-lbl { font-size: 9px; font-family: var(--mono); color: var(--text3); text-transform: uppercase; letter-spacing: .06em; margin-top: 1px; }
+
+/* Tabla */
+.table-wrap { flex: 1; overflow-x: auto; padding: 16px 20px; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+thead th { font-family: var(--mono); font-size: 9px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: .07em; padding: 6px 10px; background: var(--surface); border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; position: sticky; top: 0; z-index: 2; }
+thead th.sortable { cursor: pointer; user-select: none; }
+thead th.sortable:hover { color: var(--accent); }
+tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+tbody tr:hover { background: var(--accent-bg); }
+tbody tr.selected { background: #e8f4ec; }
+tbody td { padding: 7px 10px; vertical-align: top; }
+.td-id { font-family: var(--mono); font-size: 10px; color: var(--text3); white-space: nowrap; }
+.td-nombre { max-width: 280px; }
+.td-nombre strong { font-size: 12px; font-weight: 500; color: var(--text); display: block; line-height: 1.35; margin-bottom: 2px; }
+.td-nombre span { font-size: 10px; color: var(--text2); font-family: var(--mono); }
+.td-org { max-width: 160px; font-size: 11px; color: var(--text2); line-height: 1.3; }
+.td-monto { font-family: var(--mono); font-size: 11px; white-space: nowrap; font-weight: 500; }
+.td-score { text-align: center; }
+.score-circle { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; font-family: var(--mono); font-size: 11px; font-weight: 500; }
+.score-hi { background: var(--green-bg); color: var(--green); }
+.score-mid { background: var(--amber-bg); color: var(--amber); }
+.score-lo { background: var(--surface2); color: var(--text3); }
+.badge { display: inline-block; font-size: 9px; font-family: var(--mono); padding: 2px 6px; border-radius: 3px; white-space: nowrap; margin: 1px; }
+.badge-green { background: var(--green-bg); color: var(--green); }
+.badge-amber { background: var(--amber-bg); color: var(--amber); }
+.badge-red { background: var(--red-bg); color: var(--red); }
+.badge-blue { background: var(--accent-bg); color: var(--accent); }
+.badge-purple { background: var(--purple-bg); color: var(--purple); }
+.badge-gray { background: var(--surface2); color: var(--text3); }
+.td-cot { text-align: center; }
+.cot-pill { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; padding: 3px 8px; border-radius: 20px; font-family: var(--mono); font-size: 11px; font-weight: 500; }
+.cot-0    { background: var(--green-bg); color: var(--green); }
+.cot-few  { background: var(--amber-bg); color: var(--amber); }
+.cot-many { background: var(--red-bg);   color: var(--red);   }
+.td-monto-val { font-family: var(--mono); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.td-moneda    { font-size: 9px; color: var(--text3); font-family: var(--mono); }
+.quick-chips  { display: flex; gap: 5px; flex-wrap: wrap; padding: 6px 20px; background: var(--surface); border-bottom: 1px solid var(--border); align-items: center; }
+.quick-label  { font-size: 9px; font-family: var(--mono); color: var(--text3); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.chip { padding: 3px 9px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface2); font-size: 10px; font-family: var(--mono); color: var(--text2); cursor: pointer; transition: all .12s; white-space: nowrap; }
+.chip:hover  { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Checkbox postular */
+.check-btn { width: 22px; height: 22px; border-radius: 4px; border: 1.5px solid var(--border2); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 13px; transition: all .12s; }
+.check-btn:hover { border-color: var(--green); }
+.check-btn.checked { background: var(--green); border-color: var(--green); color: #fff; }
+
+/* Empty / loading states */
+.empty { padding: 60px 20px; text-align: center; color: var(--text3); }
+.empty h3 { font-size: 14px; font-weight: 400; font-family: var(--mono); margin-bottom: 6px; }
+.empty p { font-size: 11px; }
+
+/* Toast */
+.toast { position: fixed; bottom: 20px; right: 20px; background: var(--text); color: #fff; padding: 10px 16px; border-radius: var(--radius); font-size: 12px; font-family: var(--mono); opacity: 0; transform: translateY(10px); transition: all .2s; pointer-events: none; z-index: 100; }
+.toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <h1>Portal Oportunidades</h1>
+    <p>Mercado Público · Análisis</p>
+  </div>
+
+  <!-- Upload -->
+  <div style="padding:10px 14px 0">
+    <label class="upload-zone" for="file-input">
+      <strong>📂 Subir Excel</strong>
+      <p>cotizacion.xlsx / matriz.xlsx</p>
+    </label>
+    <input type="file" id="file-input" accept=".xlsx,.xls" onchange="handleFile(event)">
+  </div>
+
+  <!-- Sectores -->
+  <div class="sidebar-section">
+    <div class="sidebar-label">Sector / Subsector</div>
+    <div id="sector-tree"></div>
+  </div>
+
+  <!-- Postulaciones acumuladas -->
+  <div class="post-sidebar">
+    <div class="sidebar-label">Postulaciones seleccionadas</div>
+    <div class="post-count" id="post-count">0</div>
+    <div class="post-mini">licitaciones acumuladas</div>
+    <button class="btn-export" onclick="exportarPostulaciones()">⬇ Exportar listado</button>
+    <button class="btn-clear" onclick="limpiarPostulaciones()">✕ Limpiar selección</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- Topbar búsqueda -->
+  <div class="topbar">
+    <span class="topbar-title">Filtros activos:</span>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="search" placeholder="Buscar por nombre, organismo, ID..." oninput="aplicarFiltros()">
+    </div>
+  </div>
+
+
+  <!-- Chips búsqueda rápida subsectores -->
+  <div class="quick-chips">
+    <span class="quick-label">Acceso rápido →</span>
+    <button class="chip" onclick="quickSearch('cámara','SEG-CAM')">📷 Cámaras / CCTV</button>
+    <button class="chip" onclick="quickSearch('alarma','SEG-ALA')">🔔 Alarmas</button>
+    <button class="chip" onclick="quickSearch('monitoreo','SEG-MON')">👁 Monitoreo</button>
+    <button class="chip" onclick="quickSearch('fármaco','A-FARM')">💊 Fármacos</button>
+    <button class="chip" onclick="quickFilter('salud','A-INY')">💉 Sol. inyectables</button>
+    <button class="chip" onclick="quickFilter('salud','A-VAC')">🩹 Vacunas</button>
+    <button class="chip" onclick="quickFilter('salud','B-LAB')">🧪 Reactivos lab.</button>
+    <button class="chip" onclick="quickFilter('salud','B-REC')">🧫 Tubos / Torulas</button>
+    <button class="chip" onclick="quickFilter('salud','B-TST')">⚡ Test rápidos</button>
+    <button class="chip" onclick="quickFilter('salud','C-SUT')">🪡 Suturas / Cirugía</button>
+    <button class="chip" onclick="quickFilter('salud','C-VSD')">🔗 Vías / Sondas</button>
+    <button class="chip" onclick="quickFilter('salud','C-CUR')">🩺 Curaciones</button>
+    <button class="chip" onclick="quickFilter('salud','C-MON')">📟 Monitoreo clínico</button>
+    <button class="chip" onclick="quickFilter('salud','C-IMG')">🔬 Imágenes / RX</button>
+    <button class="chip" onclick="quickFilter('salud','C-QUI')">🏥 Quirófano</button>
+    <button class="chip" onclick="quickFilter('salud','C-EST')">♻️ Esterilización</button>
+    <button class="chip" onclick="quickFilter('salud','D-NEF')">🧩 Diálisis</button>
+    <button class="chip" onclick="quickFilter('salud','A-PSI')">🧠 Psiquiatría</button>
+    <button class="chip" onclick="quickFilter('salud','A-ONC')">🎗️ Oncología</button>
+    <button class="chip" onclick="quickFilter('salud','A-UCI')">🚨 UCI / Urgencia</button>
+    <button class="chip" onclick="quickFilter('salud','A-ANT')">💊 Antibióticos</button>
+    <button class="chip" onclick="quickFilter('salud','B-EXA')">🔬 Exámenes</button>
+    <button class="chip" onclick="quickFilter('salud','D-ODO')">🦷 Odontología</button>
+    <button class="chip" onclick="quickFilter('salud','D-ASE')">🧴 Aseo / Desinfección</button>
+    <button class="chip" onclick="quickFilter('salud','D-NUT')">🍽️ Nutrición clínica</button>
+    <button class="chip" onclick="quickFilter('salud','D-MAN')">🔧 Mantención equipos</button>
+    <button class="chip" onclick="quickFilter('salud','D-HOS')">🏥 Insumos hospitalarios</button>
+    <button class="chip" onclick="quickSearch('insumo','B-CIR')">🩺 Insumos clínicos</button>
+    <button class="chip" onclick="quickSearch('veterinario','MA-FARM')">🐾 Vet. mascotas</button>
+    <button class="chip" onclick="quickSearch('seguridad privada','SEG-GUA')">🛡 Guardias</button>
+    <button class="chip" onclick="quickSearch('capacitación','CON-CAP')">📚 Capacitaciones</button>
+    <button class="chip" onclick="quickFilter('consultoria','CON-CVE')">🤝 Convivencia escolar</button>
+    <button class="chip" onclick="quickFilter('consultoria','CON-PED')">🚌 Salidas pedagógicas</button>
+    <button class="chip" onclick="quickFilter('consultoria','CON-CHA')">🎤 Charlas / Talleres</button>
+    <button class="chip" onclick="quickFilter('seguridad','SEG-DET')">🔍 Detección metales</button>
+    <!-- Alimentación -->
+    <button class="chip" onclick="quickFilter('alimentacion','ALI-CAJ')">📦 Cajas alimentos</button>
+    <button class="chip" onclick="quickFilter('alimentacion','ALI-RAC')">🍽️ Raciones / Viandas</button>
+    <button class="chip" onclick="quickFilter('alimentacion','ALI-DES')">🛒 Despensa / Abarrotes</button>
+    <button class="chip" onclick="quickFilter('alimentacion','ALI-FRU')">🥦 Frutas / Verduras</button>
+    <button class="chip" onclick="quickFilter('alimentacion','ALI-LAC')">🥛 Lácteos / Carnes</button>
+    <button class="chip" onclick="quickFilter('alimentacion','ALI-BEB')">💧 Bebidas / Jugos</button>
+    <!-- Infraestructura Modular -->
+    <button class="chip" onclick="quickFilter('modular','MOD-CON')">📦 Containers</button>
+    <button class="chip" onclick="quickFilter('modular','MOD-BAN')">🚿 Módulos Baños</button>
+    <button class="chip" onclick="quickFilter('modular','MOD-OFI')">🏢 Módulos Oficinas</button>
+    <button class="chip" onclick="quickFilter('modular','MOD-CLI')">🏥 Módulos Clínicos</button>
+    <button class="chip" onclick="quickFilter('modular','MOD-AUL')">🏫 Aulas modulares</button>
+    <button class="chip" onclick="quickFilter('modular','MOD-EST')">🏗️ Estructuras / Galpones</button>
+    <!-- Transporte -->
+    <button class="chip" onclick="quickFilter('transporte','TRA-CAR')">🚛 Transporte de carga</button>
+    <button class="chip" onclick="quickFilter('transporte','TRA-REF')">❄️ Transporte refrigerado</button>
+    <button class="chip" onclick="quickFilter('transporte','TRA-PAS')">🚌 Transporte escolar</button>
+    <button class="chip" onclick="quickFilter('transporte','TRA-AMB')">🚑 Ambulancias</button>
+    <button class="chip" onclick="quickFilter('transporte','TRA-ESP')">🏗️ Transp. especializado</button>
+    <button class="chip" onclick="quickFilter('transporte','TRA-ENC')">📬 Envíos / Encomiendas</button>
+    <button class="chip" id="chip-segundo" onclick="quickSegundo(this)">⭐ 2° llamado</button>
+    <button class="chip" id="chip-publicada" onclick="quickPublicada(this)">🟢 Publicadas</button>
+    <button class="chip" id="chip-sincot" onclick="quickSinCot(this)">🟢 Sin cotizar</button>
+  </div>
+  <!-- Fila de filtros -->
+  <div class="filter-row">
+    <div class="filter-group">
+      <span class="filter-label">Llamado</span>
+      <select class="filter-select" id="f-llamado" onchange="aplicarFiltros()">
+        <option value="all">Todos</option>
+        <option value="primero">1° llamado</option>
+        <option value="segundo">2° llamado</option>
+        <option value="publicada">Publicada</option>
+      </select>
+    </div>
+    <div class="filter-sep"></div>
+    <div class="filter-group">
+      <span class="filter-label">Monto mín $</span>
+      <input type="number" class="filter-input" id="f-min" placeholder="0" oninput="aplicarFiltros()">
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Monto máx $</span>
+      <input type="number" class="filter-input" id="f-max" placeholder="∞" oninput="aplicarFiltros()">
+    </div>
+    <div class="filter-sep"></div>
+    <div class="filter-group">
+      <span class="filter-label">Cotizaciones</span>
+      <select class="filter-select" id="f-cot" onchange="aplicarFiltros()">
+        <option value="all">Todas</option>
+        <option value="0">Sin cotizaciones (0)</option>
+        <option value="few">Pocas (1–3)</option>
+      </select>
+    </div>
+    <div class="filter-sep"></div>
+    <div class="filter-group">
+      <span class="filter-label">Orden</span>
+      <select class="filter-select" id="f-sort" onchange="aplicarFiltros()">
+        <option value="score">Score ↓</option>
+        <option value="monto_desc">Monto ↓</option>
+        <option value="monto_asc">Monto ↑</option>
+        <option value="cierre">Cierre próximo</option>
+        <option value="organismo">Comprador A-Z</option>
+        <option value="organismo_desc">Comprador Z-A</option>
+      </select>
+    </div>
+    <div class="filter-sep"></div>
+    <button class="pill-btn" id="f-postuladas" onclick="toggleFiltroPostuladas(this)">⭐ Solo postuladas</button>
+    <button class="pill-btn" style="margin-left:auto" onclick="resetFiltros()">↺ Resetear</button>
+  </div>
+
+  <!-- Stats bar -->
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-val" id="st-total">0</div><div class="stat-lbl">Mostradas</div></div>
+    <div class="stat"><div class="stat-val" id="st-segundos">0</div><div class="stat-lbl">2° llamado</div></div>
+    <div class="stat"><div class="stat-val" id="st-sin-cot">0</div><div class="stat-lbl">Sin cotizar</div></div>
+    <div class="stat"><div class="stat-val" id="st-monto">$0</div><div class="stat-lbl">Monto total</div></div>
+    <div class="stat"><div class="stat-val" id="st-post">0</div><div class="stat-lbl">Postuladas</div></div>
+  </div>
+
+  <!-- Tabla -->
+  <div class="table-wrap">
+    <table id="tabla">
+      <thead>
+        <tr>
+          <th>Post.</th>
+          <th class="sortable" onclick="sortBy('score')">Score ▾</th>
+          <th>ID</th>
+          <th>Nombre / Subcategoría</th>
+          <th>Organismo</th>
+          <th class="sortable" onclick="sortBy('monto')">Monto</th>
+          <th>Llamado</th>
+          <th>Cotiz.</th>
+          <th>Cierre</th>
+          <th>Alertas</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="empty" id="empty-state" style="display:none">
+      <h3>Sin resultados</h3>
+      <p>Ajusta los filtros o sube un archivo Excel para comenzar</p>
+    </div>
+    <div class="empty" id="initial-state">
+      <h3>📊 Sube un archivo Excel para comenzar</h3>
+      <p style="margin-bottom:8px">Acepta exportaciones de Mercado Público</p>
+      <div style="font-size:11px;font-family:var(--font-mono,monospace);color:#888;text-align:left;display:inline-block;background:#f5f5f0;border-radius:6px;padding:10px 14px;line-height:1.8">
+        ✓ cotizacion_19_tarde_marzo.xlsx → 7.460 filas<br>
+        ✓ matrices_salud.xlsx → 498 filas (3 hojas combinadas)<br>
+        ✓ Cualquier exportación de mercadopublico.cl
+      </div>
+    </div>
+  </div>
+</div>
+
+  <!-- Instalación local -->
+  <div style="padding:8px 14px 14px;border-top:1px solid var(--border);margin-top:auto">
+    <div class="sidebar-label">Servidor local</div>
+    <details style="font-size:11px;color:var(--text2);line-height:1.6">
+      <summary style="cursor:pointer;font-family:var(--mono);font-size:10px;color:var(--text3);list-style:none">▶ Cómo instalar</summary>
+      <div style="margin-top:8px;padding:8px;background:var(--surface2);border-radius:4px;font-family:var(--mono);font-size:10px;line-height:1.8;color:var(--text2)">
+        <strong style="color:var(--text)">Opción 1 — Python</strong><br>
+        cd carpeta/<br>
+        python3 -m http.server 3000<br>
+        → abrir localhost:3000<br><br>
+        <strong style="color:var(--text)">Opción 2 — Node</strong><br>
+        npx serve .<br>
+        → abrir localhost:3000<br><br>
+        <strong style="color:var(--text)">Opción 3 — VS Code</strong><br>
+        Extensión Live Server<br>
+        clic derecho → Open with Live Server
+      </div>
+    </details>
+  </div>
+  <div id="pager"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Sin exclusiones para mascotas — el usuario filtra manualmente
+const EXCL_MASCOTAS = []
+
+// Exclusiones salud — monitor de talleres culturales, artísticos, deportivos
+const EXCL_SALUD_MON = [
+  'taller de danza','taller de pintura','taller de musica','taller de teatro',
+  'taller cultural','taller artistico','taller deportivo','taller folclor',
+  'taller mapuche','taller creacion','taller narrativa','taller juvenil',
+  'casa de la cultura','monitor cultural','monitor deportivo','monitor taller',
+  'profesor monitor','servicio de monitor para taller','contratacion monitor',
+  'monitor para taller','taller de baile','taller literario',
+]
+
+// Exclusiones seguridad — cámaras que NO son CCTV
+const EXCL_SEGURIDAD = [
+  'camara alcantarillado','camara septica','camara desgrasadora','camara decantadora',
+  'camara inspeccion','camara de inspeccion','camara de alcantarillado',
+  'camara fotografica','camara foto','accesorios camara fotografica',
+  'limpieza camara','extraccion residuos','fosa septica','aguas servidas',
+  'alcantarillado','sanitizacion','limpieza canaleta','bajada agua lluvia',
+  'tapa camara','tapa de camara',
+]
+
+// Exclusiones alimentación — nutrición clínica no es alimentación comunitaria
+const EXCL_ALIMENTACION = [
+  // Nutrición clínica/parenteral → va a salud
+  'smoflipid','lipidos iv','nutricion parenteral','solucion parenteral',
+  'nutricion enteral','fresubin','nutrison','infantrini','alfamino','neocate',
+  'soporte nutricional clinico',
+  // Alimento animal → va a mascotas
+  'alimento para perro','alimento para gato','alimento canino','alimento felino',
+  'croqueta','concentrado canino','alimento veterinario','alimento mascotas',
+  'alimento para aves de corral','alimento bovino','alimento ovino','forraje',
+  // Capacitaciones sobre alimentación → va a consultoría
+  'capacitacion en alimentacion','buenas practicas de manufactura',
+  'elaboracion de subproductos','curso de manipulacion de alimentos',
+  'taller de alimentacion','charla de nutricion','inocuidad alimentaria',
+  'manipulacion de alimentos curso','buenas practicas manufactura',
+  // Materiales, construcción, operativa → va a otros
+  'materiales de construccion','instalacion sistema','habilitacion de',
+  'motobomba','retroexcavadora','maquinaria','repuestos',
+  // Droguería / fármacos nombrados como "drogueria requiere"
+  'drogueria','farmaco','medicamento','drogas',
+]
+
+// Exclusiones transporte — no incluir transportadores de muestras médicas ni tubos
+const EXCL_TRANSPORTE = [
+  'tubo vacutainer','tubo de transporte','medio de transporte viral',
+  'tubo eppendorf','kit de transporte de muestras','bote de transporte',
+]
+
+// ─── TAXONOMÍA COMPLETA ──────────────────────────────────────
+const TAXONOMY = {
+  salud: {
+    label: 'Salud', icon: '🏥',
+    subsectores: {
+      // ── FÁRMACOS ──────────────────────────────────────────
+      'A-FARM':   { label: 'Fármacos generales',    kw: ['farmaco','fármaco','medicamento','comprimido','capsula','jarabe','ampolla','antibiotico','antiinflamatorio','analgesico','antihipertensivo','hipoglicemiante','oncologico','inmunosupresor','corticoide','anticoagulante','antihistaminico','antifungico','antipsicotico','antidepresivo','broncodilatador','diuretico','laxante','antiacido','calcio','vitamina','suplemento medicamento'] },
+      'A-INY':    { label: 'Sol. inyectables',       kw: ['solucion inyectable','solución inyectable','inyectable','ampolla inyectable','vial','frasco ampolla','suero fisiologico','suero glucosado','ringer lactato','solucion parenteral','solucion salina','infusion intravenosa','solucion dextrosa','bicarbonato sodio inyectable','cloruro sodio inyectable'] },
+      'A-VAC':    { label: 'Vacunas / Inmunización', kw: ['vacuna','vacunas','inmunizacion','inmunización','antigen','biologico','toxoide','immunoglobulina','inmunoglobulina','programa vacunacion','dosis vacuna','jeringas para vacunacion','cadena frio vacuna'] },
+      'A-OFT':    { label: 'Sol. oftalmológicas',    kw: ['solucion oftalmica','solucion oftalmologica','colirio','gotas oculares','lubricante ocular','lagrima artificial','solucion para lentes','oftalmica','optica medicamento'] },
+      // ── LABORATORIO ───────────────────────────────────────
+      'B-LAB':    { label: 'Reactivos analíticos',   kw: ['reactivo','reactivos','reactivo analitico','marcador hepatico','hepatitis','hematologia','bioquimica','quimica clinica','perfil lipidico','glicemia','glucosa','hemograma','vhs','pcr laboratorio','electrolitos','creatinina','urea','acido urico','proteina c reactiva','panel hepatico','panel renal','enzimas hepaticas','albumina','bilirrubina','amilasa','lipasa','tsh','t3','t4','hormona','cortisol','ferritina','vitamina b12','hemoglobina glicosilada','gases arteriales','coagulacion','protrombina','aptt'] },
+      'B-REC':    { label: 'Recolección / Tubos',    kw: ['tubo vacutainer','vacutainer','tubo recoleccion','tubo tapa roja','tubo tapa lila','tubo tapa azul','tubo tapa verde','tubo tapa amarilla','torula','torulas','tórula','hisopo','hisopado','nasofaringeo','nasofaringe','tubo eppendorf','eppendorf','microtubo','contenedor muestra','frasco recoleccion','coprocultivo','urocultivo','hemocultivo','kit recoleccion','lanceta','capilar'] },
+      'B-TST':    { label: 'Test rápidos / Kits',    kw: ['test rapido','test rápido','kit diagnostico','prueba rapida','prueba rápida','vih','hiv','hanta','covid','sars','antigeno','antigeno rapido','kit vih','test embarazo','test influenza','test vdrl','test hepatitis','kit dengue','kit malaria','inmunocromatografia','elisa kit','kit pcr','panel respiratorio','panel viral'] },
+      'B-AGA':    { label: 'Agar / Medios cultivo',  kw: ['agar','medio de cultivo','caldo','agar sangre','agar chocolate','agar macconkey','agar mueller','agar sabouraud','medio muller','chromagar','api listeria','api staph','sensidisc','disco antibiotico','placa petri','hemocultivo medio','caldo trypticasa','caldo soja','microbiologia insumo'] },
+      // ── CIRUGÍA ───────────────────────────────────────────
+      'C-SUT':    { label: 'Suturas / Cirugía',      kw: ['sutura','suturas','sutura absorbible','sutura no absorbible','seda quirurgica','polipropileno','vicryl','monocryl','nylon quirurgico','catgut','prolene','poliglactina','polidioxanona','aguja sutura','bisturi','bisturis','hoja bisturi','mango bisturi','trocar','trocares','ligasure','clipadora','grapa quirurgica','stapler','electrodo bisturi','electrocauterio','material quirurgico'] },
+      'C-VSD':    { label: 'Vías / Sondas / Drenajes', kw: ['sonda foley','sonda nelaton','sonda nasogastrica','sonda vesical','sonda uretral','cateter venoso','cateter central','cateter periferico','via central','via periferica','tubo endotraqueal','tubo orotraqueal','mascara laringea','canula','canula nasal','drenaje quirurgico','drenaje jackson','drenaje blake','fijador cateter','llave tres vias','alargador','equipo venoclisis','equipo macrogoteo','equipo microgoteo','filtro de linea','camara de presion','mariposa venopuncion','aguja epidural'] },
+      'C-CUR':    { label: 'Curaciones / Apósitos',  kw: ['aposito','apósito','aposito hidrofilico','aposito hidrocoloide','aposito hidrogel','aposito alginato','aposito espuma','venda elastica','venda de yeso','venda cohesiva','gasa','gasas','compresas','tela adhesiva','tela microporosa','micropore','tape quirurgico','tape','esparadrapo','parche','curita','tegaderm','mepore','mepilex','urgotul','inadine','bactigras','vaselina gasa','kit curacion','set curacion','irrigacion herida'] },
+      // ── EPP ───────────────────────────────────────────────
+      'B-EPP':    { label: 'EPP / Protección',       kw: ['epp','mascarilla','mascarilla quirurgica','mascarilla n95','guante nitrilo','guante latex','guante esteril','gown','camisolin','delantal desechable','gorro quirurgico','cubre zapatos','visor facial','protector facial','lentes proteccion','traje proteccion'] },
+      // ── EQUIPOS ───────────────────────────────────────────
+      'C-MON':    { label: 'Monitoreo clínico',      kw: ['monitor multiparametro','monitor cardiaco','monitor signos vitales','monitor fetal','oximetro','pulsioximetro','desfibrilador','dae','cardioversor','electrocardiografo','electrocardiograma','holter','cable spo2','cable ecg','sensor spo2','capnografo','bomba infusion','bomba jeringa','bomba peristaltica','glucometro','glucosimetro','lanceta glucosa','hemoglobinometro','cooximetro'] },
+      'C-IMG':    { label: 'Imágenes / Rayos X',     kw: ['ecografo','ecógrafo','ultrasonido','rayos x','radiografia','tomografo','tomografia','resonancia magnetica','mamografo','densitometro','imagenologia','telecomandado','arco quirurgico','arco en c','intensificador imagen','camara gamma','equipo dental rayos','rx dental','panoramico dental','sensor digital rayos'] },
+      'C-QUI':    { label: 'Equipos quirófano',      kw: ['lampara quirurgica','lampara cialitica','mesa quirurgica','mesa operaciones','bisturi electrico','unidad electroquirurgica','aspirador quirurgico','insuflador laparoscopia','torre laparoscopia','laparoscopio','endoscopio','colonoscopio','gastroscopio','artroscopio','cistoscopio','camara endoscopia','fuente de luz','negatoscopio','carro anestesia','maquina anestesia','ventilador mecanico','respirador','bipap','cpap'] },
+      'C-EST':    { label: 'Esterilización',         kw: ['autoclave','esterilizacion','esterilización','reparacion autoclave','mantenimiento autoclave','assistina','camara esterilizacion','bolsa esterilizacion','papel grado medico','indicador biologico','test bowie dick','filtro uv','filtro ultravioleta','filtro bacteriano','filtro hepa','lampara uv','luz ultravioleta esterilizacion','ozono esterilizacion'] },
+      // ── DIÁLISIS / NEFROLOGÍA ─────────────────────────────
+      'D-NEF':    { label: 'Diálisis / Nefrología',   kw: ['dialisis','diálisis','hemodialisis','hemodiálisis','dializador','filtro dializador','xevonta','fresenius','membrana dialisis','lineas dialisis','kit dialisis','plasmaferesis','plasmaféresis','kit plasmaferesis','lineas plasmaferesis','terapia renal','insuficiencia renal','planta de agua dialisis','osmosis inversa dialisis','mantencion maquina hemodialisis','reparacion hemodialisis','liquido dialisis','concentrado dialisis','bicarbonato dialisis','acetato dialisis','acceso vascular dialisis','fistula arteriovenosa','cateter dialisis'] },
+      // ── FÁRMACOS ESPECIALIZADOS ───────────────────────────
+      'A-PSI':    { label: 'Psiquiatría / Neurología', kw: ['antipsicótico','antipsicotico','paliperidona','risperidona','flufenazina','flufenazina decanoato','olanzapina','quetiapina','clozapina','haloperidol','aripiprazol','ziprasidona','litio','valproato','carbamazepina','lamotrigina','fenitoina','levetiracetam','clonazepam','lorazepam','midazolam psiquiatria','antidepresivo','fluoxetina','sertralina','venlafaxina','amitriptilina','psicofarmaco'] },
+      'A-ONC':    { label: 'Oncología / Biológicos',   kw: ['daratumumab','benralizumab','adalimumab','bevacizumab','trastuzumab','rituximab','nivolumab','pembrolizumab','atezolizumab','ibrutinib','imatinib','erlotinib','sunitinib','quimioterapia','citotóxico','citotoxico','oncológico','oncologico','anticuerpo monoclonal','biosimilar','medicamento oncologico','tratamiento cancer','inmunoterapia'] },
+      'A-UCI':    { label: 'UCI / Urgencia',            kw: ['vasopresina','noradrenalina','adrenalina','epinefrina','dopamina','dobutamina','propofol','ketamina','fentanilo','morfina','rocuronio','vecuronio','succinilcolina','atropina','amiodarona','lidocaina','aminofilina','aminofilina iv','bicarbonato sodio','gluconato calcio','cloruro potasio','magnesio sulfato','nitroprusito','nitroglicerina iv','sedacion uci','analgesia uci'] },
+      'A-ANT':    { label: 'Antibióticos',              kw: ['antibiotico','antibiótico','eritromicina','amoxicilina','ampicilina','penicilina','bencilpenicilina','cloxacilina','cefalexina','cefazolina','ceftriaxona','cefotaxima','meropenem','imipenem','piperacilina','vancomicina','clindamicina','metronidazol','ciprofloxacino','levofloxacino','gentamicina','amikacina','azitromicina','claritromicina','doxiciclina','trimetoprim','sulfametoxazol','antifungico','fluconazol','anfotericina'] },
+      'A-HOR':    { label: 'Hormonas / Endocrinología', kw: ['insulina','estrogeno','estrogenos conjugados','progesterona','testosterona','levotiroxina','metimazol','propiltiouracilo','corticoide','prednisona','dexametasona','hidrocortisona','metilprednisolona','hormona crecimiento','somatotropina','eritropoyetina','epo','darbepoetina','teriparatida','raloxifeno','bifosfonato','alendronato'] },
+      // ── EXÁMENES / DIAGNÓSTICO ───────────────────────────
+      'B-EXA':    { label: 'Exámenes / Diagnóstico',   kw: ['examen','exámenes','servicio diagnostico','servicio de diagnostico','determinacion orina','examen orina','urocultivo','coprocultivo','examen genetico','genetica molecular','biopsia','biopsia muscular','metanefrina','metanefrinas urinarias','examen especializado','laboratorio externo','subcontrato laboratorio','servicio laboratorio','panel molecular','secuenciacion','pcr tiempo real','mycoplasma','legionella','examen parasitologico','examen micologico','examen parasito'] },
+      // ── ODONTOLOGÍA ──────────────────────────────────────
+      'D-ODO':    { label: 'Odontología / Dental',     kw: ['dental','odontologia','odontología','odontopediatria','odontopediatría','turbina dental','pieza de mano dental','instrumental dental','seda dental','hilo dental','resina dental','sellante','composite','amalgama','cemento dental','acido grabador','adhesivo dental','ionómero','ionómero vidrio','dique de goma','fresas dentales','limas endodoncia','gutapercha','silicona dental','alginato','yeso dental','radiografia dental','sensor dental','rx periapical','laser dental','láser dental','anestesia dental','articaina','lidocaina dental','carpule'] },
+      // ── ASEO / DESINFECCIÓN ──────────────────────────────
+      'D-ASE':    { label: 'Aseo / Desinfección',      kw: ['povidona yodada','povidona','clorhexidina','alcohol gel','alcohol isopropilico','amonio cuaternario','toallitas desinfectantes','detergente instrumental','detergente enzimatico','desinfectante superficie','hipoclorito','glutaraldehido','ortoftaldehido','peracético','acido peracético','papel médico','papel medico','cepillo limpia lumen','escobillon','aseo hospitalario','limpieza terminal','limpieza concurrente','servilleta','toalla absorbente','bolsa residuos hospitalarios','contenedor corto punzante'] },
+      // ── NUTRICIÓN CLÍNICA ────────────────────────────────
+      'D-NUT':    { label: 'Nutrición clínica',         kw: ['nutricion clinica','nutrición clínica','smoflipid','lipidos iv','lipidos parenterales','nutricion parenteral','nutricion enteral','formula nutricional','infantrini','alfamino','neocate','elemental','suplemento nutricional','ensure','resource','boost','fresubin','nutrison','polimero','proteina en polvo','modulo proteico','espesante','dietista','soporte nutricional','bajada enteral','sonda enteral','formula pediatrica','leche hidrolizada'] },
+      // ── MANTENCIÓN / SERVICIOS TÉCNICOS ─────────────────
+      'D-MAN':    { label: 'Mantención equipos clínicos', kw: ['mantencion','mantención','reparacion','reparación','servicio tecnico','servicio técnico','mantenimiento preventivo','mantenimiento correctivo','mantencion ambulancia','reparacion ambulancia','mantencion caldera','mantencion autoclave','reparacion autoclave','mantencion electroencefalografo','mantencion horno','inspeccion electrica','inspeccion electromecanica','inspeccion equipos','certificacion equipo medico','verificacion equipo','calibracion','calibración','revision tecnica equipo'] },
+      // ── INSUMOS HOSPITALARIOS GENERALES ─────────────────
+      'D-HOS':    { label: 'Insumos hospitalarios',     kw: ['pato desechable','chata desechable','orinario desechable','brazalete identificacion','pulsera identificacion','sabana desechable','bata paciente','ropa hospitalaria','set contencion','sujecion fisica','colchon antiescaras','colchon alternante','cama clinica','silla de ruedas','andador','muleta','cuña','pichel','vaso graduado','estetoscopio','esfigmomanometro','termometro','otoscopio','laringoscopio','hoja laringoscopio','paleta laringoscopio','forceps magill','ambu','bolsa resucitacion','mascarilla reanimacion'] },
+      'SALUD-OTR':{ label: 'Otros salud',               kw: ['hospital','cesfam','posta salud','clinica','policlinico','servicio salud','material medico general','insumo hospitalario','verde indocianina','circuito ventilacion','sensor cerebral','dispositivo cierre vascular','cateter umbilical'] },
+    }
+  },
+  mascotas: {
+    label: 'Mascotas', icon: '🐾',
+    subsectores: {
+      'MA-ALI':  { label: 'Alimento mascotas', kw: ['alimento perro','alimento para perro','alimento gato','alimento para gato','alimento animal','alimento mascota','alimento canino','alimento felino','croqueta','croqueta canino','balanceado','balanceado canino','saco alimento','concentrado canino','dieta animal','comida perro','comida gato','alimento cao','alimento k9','pellet','bolsa pellet','saco pellet','alimento equino','forraje','alimento aves','alimento ganado','alimento bovino','alimento ovino'] },
+      'MA-FARM': { label: 'Fármacos vet.',     kw: ['fármaco veterinario','medicamento veterinario','antiparasitario','desparasitante','antipulgas','vacuna veterinaria','producto veterinario'] },
+      'MA-ACC':  { label: 'Accesorios',        kw: ['accesorio mascota','collar para perro','correa para perro','jaula para can','jaula canino','jaula transporte can','kennel','cama mascota','transportador animal','comedero animal','comedero para can','bebedero animal','bebedero para can','plato para can','plato para perro','eslinga para can','arnes para can','arena sanitaria'] },
+      'MA-SRV':  { label: 'Servicios vet.',    kw: ['servicio veterinario','esterilizacion animal','castracion animal','tenencia responsable','tenencia responsable mascotas','microchip animal','operativo veterinario','clinica veterinaria movil','insumo quirurgico mascotas','insumo farmaceutico mascotas','programa mascotas','cuidado animal','control animal'] },
+    }
+  },
+  seguridad: {
+    label: 'Seguridad', icon: '🔒',
+    subsectores: {
+      'SEG-CAM': { label: 'Cámaras / CCTV',    kw: ['cctv','videovigilancia','circuito cerrado','nvr','dvr','grabador video','camara ip','camara de seguridad','camara vigilancia','camara domo','camara ptz','camara hd seguridad','sistema camaras','provision camaras seguridad','instalacion camaras','camara 4mp','camara 2mp','camara exterior seguridad'] },
+      'SEG-ALA': { label: 'Alarmas',            kw: ['alarma','sistema alarma','detector humo','detector movimiento','sensor intrusión','alarma incendio','panel alarma'] },
+      'SEG-MON': { label: 'Monitoreo seguridad', kw: ['monitoreo camaras','monitoreo de camaras','servicio monitoreo','centro monitoreo','sala control','vigilancia remota','televigilancia','monitoreo 24 horas','monitoreo alarma','monitoreo y alarma','servicio de monitoreo seguridad','monitoreo seguridad publica','monitoreo videovigilancia','custodia','ronda','patrullaje'] },
+      'SEG-ACC': { label: 'Control de accesos', kw: ['control acceso','torniquete','barrera vehicular','lector huella','biométrico','cerradura electrónica','lector tarjeta'] },
+      'SEG-DRO': { label: 'Drones',             kw: ['drone','dron','uav','rpas','cuadricóptero'] },
+      'SEG-DET': { label: 'Detección metales',   kw: ['portico deteccion','portico de deteccion','detector de metales','deteccion de metales','paleta deteccion','paleta de deteccion','arco detector','arco de seguridad','portico seguridad','escaner seguridad','escaner de seguridad','rayos x seguridad','maquina rayos x','detector explosivos','inspeccion equipaje','magnetometro','arco metalico','portal detector'] },
+      'SEG-GUA': { label: 'Guardias / Privada', kw: ['seguridad privada','guardia de seguridad','portero','vigilante'] },
+    }
+  },
+  consultoria: {
+    label: 'Consultoría', icon: '📋',
+    subsectores: {
+      'CON-CAP': { label: 'Capacitaciones',    kw: ['capacitación','capacitacion','curso','formación','entrenamiento','programa capacitación'] },
+      'CON-TAL': { label: 'Talleres',          kw: ['taller','workshop','seminario','jornada','charla'] },
+      'CON-AST': { label: 'Asistencia técnica',kw: ['asistencia técnica','asesoría técnica','soporte técnico','acompañamiento técnico'] },
+      'CON-PYM': { label: 'MiPyme',            kw: ['mipyme','pyme','microempresa','emprendimiento','fomento productivo'] },
+      'CON-JUR': { label: 'Jurídico / Cobranza', kw: ['jurídico','juridico','legal','asesoría legal','asesoria legal','abogado','compliance','cobranza','cobranza judicial','cobranza extrajudicial','recuperacion de deuda','gestion de cobranza','mora','deudores','recaudacion','servicio de cobranza','proceso de cobranza'] },
+      'CON-CVE': { label: 'Convivencia escolar', kw: ['convivencia escolar','convivencia estudiantil','clima escolar','bullying','acoso escolar','violencia escolar','mediacion escolar','resolucion conflictos escuela','programa convivencia','protocolo convivencia','buen trato escolar','inclusion escolar','habilidades socioemocionales','socio emocional','educacion emocional','formacion docente convivencia','prevencion acoso','prevencion bullying'] },
+      'CON-PED': { label: 'Salidas pedagógicas', kw: ['salida pedagogica','salidas pedagogicas','gira tecnica','giras tecnicas','visita tecnica educativa','excursion escolar','visita pedagogica','actividad extraescolar','salida educativa','paseo escolar','viaje educativo','actividad fuera del aula','experiencia educativa','visita a empresa','visita industrial'] },
+      'CON-CHA': { label: 'Charlas / Talleres',  kw: ['charla','charlas','taller formativo','taller educativo','taller para alumnos','taller para docentes','taller para estudiantes','seminario educativo','conferencia educativa','jornada formativa','jornada pedagogica','capacitacion docente','formacion docente','formacion para profesores','workshop educativo','actividad formativa','programa formativo alumnos','programa formativo estudiantes','educacion para la salud','prevencion escolar','charla prevencion'] },
+    }
+  },
+
+  // ─── ALIMENTACIÓN ─────────────────────────────────────────────
+  alimentacion: {
+    label: 'Alimentación', icon: '🍱',
+    subsectores: {
+      // REGLA: solo frases de ≥2 palabras. Nunca palabras sueltas como "pollo", "sal", "arroz".
+      'ALI-CAJ': { label: 'Cajas / Canastas alimentos', kw: [
+        'caja de alimentos','caja alimentos','canasta alimentaria','canasta de alimentos',
+        'bolsa de alimentos','bolsa alimentos','kit alimentario','set alimentos',
+        'set de alimentos','pack de alimentos','provision de alimentos',
+        'donacion de alimentos','entrega de alimentos',
+        'alimentos basicos','alimentos esenciales','alimentos no perecibles',
+        'alimentos no perecederos','alimento no perecible','alimento no perecedero',
+        'kit navideño','canasta navidad','canasta navideña','bolsa navideña',
+        'regalo navidad alimentos','beneficio alimentario','canasta familiar',
+        'bono alimentos','distribucion de alimentos','cajas navidad',
+        'cesta navideña','insumos de alimentos','adquisicion de alimentos',
+        'adq. alimentos','adquisicion alimentos',
+      ] },
+      'ALI-RAC': { label: 'Raciones / Viandas', kw: [
+        'racion de almuerzo','raciones de almuerzo','provision de raciones','servicio de raciones',
+        'vianda diaria','viandas para','servicio de viandas','entrega de viandas',
+        'almuerzo escolar','desayuno escolar','once escolar','colacion escolar',
+        'servicio de alimentacion escolar','alimentacion escolar','programa de alimentacion',
+        'servicio de casino','casino escolar','casino para funcionarios',
+        'comedor escolar','comedor de funcionarios','comedor institucional',
+        'servicio de alimentacion para','alimentacion para funcionarios',
+        'servicio de comida','comida elaborada para','racion diaria',
+        'almuerzo para funcionarios','almuerzo para personal',
+        'provision alimentaria diaria','menú escolar',
+      ] },
+      'ALI-DES': { label: 'Despensa / Abarrotes', kw: [
+        'abarrote','abarrotes','despensa familiar','articulos de despensa',
+        'aceite vegetal','aceite de oliva','aceite comestible',
+        'arroz largo','arroz grano','fideos tallarines','pasta alimenticia',
+        'harina de trigo','harina integral','legumbres secas',
+        'lenteja seca','poroto seco','garbanzo seco',
+        'azucar granulada','sal fina','sal de mesa',
+        'conservas alimenticias','conservas de atun','atun en lata','sardina en conserva',
+        'jugo en polvo','leche en polvo','formula lactea materna','formula lactea',
+        'alimento no perecedero','alimento no perecible',
+        'canasta basica alimentaria','provision de abarrotes',
+        'cafe molido','te en bolsas','mate cocido',
+      ] },
+      'ALI-FRU': { label: 'Frutas / Verduras', kw: [
+        'frutas frescas','verduras frescas','frutas y verduras',
+        'provision de frutas','provision de verduras',
+        'canasta de frutas','canasta de verduras',
+        'hortalizas frescas','productos horticolas',
+        'verduleria municipal','feria de frutas',
+        'distribucion de frutas','distribucion de verduras',
+        'compra de frutas','adquisicion de frutas','adquisicion de verduras',
+        'kilos de fruta','kilos de verdura',
+        'ensalada de frutas','mix de frutas',
+        'frutas para colacion','verduras para cocina',
+      ] },
+      'ALI-LAC': { label: 'Lácteos / Carnes', kw: [
+        'lacteos frescos','productos lacteos','queso fresco','queso madurado',
+        'yogurt natural','yogurt para','mantequilla sin sal',
+        'leche fresca','leche entera','leche pasteurizada',
+        'carne de vacuno','carne de cerdo','carne de pollo',
+        'pechuga de pollo','filete de pollo','trozo de vacuno',
+        'carne molida','carne picada',
+        'salmon fresco','filete de salmon','merluza fresca','congrio fresco',
+        'mariscos frescos','productos del mar',
+        'huevos de gallina','bandeja de huevos',
+        'embutidos','jamon cocido','mortadela','salchicha vienesa',
+      ] },
+      'ALI-NUT': { label: 'Suplementos nutricionales', kw: [
+        'suplemento alimenticio','suplemento nutricional','suplemento vitamínico',
+        'complemento nutricional','complemento alimenticio',
+        'multivitaminico','complejo vitaminico',
+        'suplemento para adulto mayor','suplemento infantil',
+        'nutricion comunitaria','programa nutricional',
+        'omega 3 suplemento','hierro suplemento','calcio suplemento',
+        'proteina en polvo nutricional',
+      ] },
+      'ALI-BEB': { label: 'Bebidas / Jugos', kw: [
+        'agua purificada','agua embotellada','agua mineral',
+        'bidones de agua','bidon de agua','agua potable embotellada',
+        'jugo natural','jugo de fruta','néctar de fruta',
+        'bebida no alcoholica','bebida para deportistas',
+        'bebidas para','provision de bebidas',
+        'jugo en caja','jugo en botella',
+      ] },
+    }
+  },
+
+  // ─── INFRAESTRUCTURA MODULAR ──────────────────────────────────
+  modular: {
+    label: 'Infraestructura Modular', icon: '🏗️',
+    subsectores: {
+      'MOD-CON': { label: 'Containers / Módulos', kw: [
+        'container maritimo','container habilitado','container refaccionado',
+        'container 20 pies','container 40 pies','contenedor maritimo habilitado',
+        'contenedor habilitado','sala modular prefabricada','estructura modular prefabricada',
+        'habitacion modular','unidad modular prefabricada','modulo prefabricado',
+        'oficina prefabricada','modulo container','container oficina',
+        'arriendo de container','arriendo container','venta de container',
+        'instalacion container','container para bodega','container como bodega',
+        'container para almacenamiento','contenedor para bodega',
+        'container para hospital','container hospital',
+        'container para clinica','container clinica',
+      ] },
+      'MOD-BAN': { label: 'Módulos Baños', kw: [
+        'modulo baño','modulos baños','modulo de baño','modulos de baños',
+        'baño portatil','baño quimico','baños quimicos','baños portatiles',
+        'sanitario portatil','sanitarios portatiles','wc portatil','wc quimico',
+        'letrina portatil','letrinas portatiles',
+        'servicios higienicos portatiles','servicio higienico portatil',
+        'unidad sanitaria movil','camion baño',
+        'arriendo de baños','arriendo baños quimicos','servicio de baños portatiles',
+        'baño de emergencia','bateria de baños',
+      ] },
+      'MOD-OFI': { label: 'Módulos / Oficinas', kw: [
+        'oficina portatil','oficina movil','sala prefabricada de trabajo',
+        'modulo de oficina','modulo oficina prefabricado',
+        'container habilitado como oficina','caseta de guardias prefabricada',
+        'caseta de vigilancia prefabricada','garita prefabricada',
+        'instalacion provisoria','instalacion temporal prefabricada',
+        'sala de reuniones modular','torre de vigilancia prefabricada',
+        'arriendo de modulo','arriendo modulo habitacional',
+      ] },
+      'MOD-CLI': { label: 'Módulos Clínicos / Salud', kw: [
+        'modulo clinico','clinica modular','sala de atencion modular',
+        'posta movil','centro de salud portatil','camion sala de atencion',
+        'sala de procedimientos portatil','modulo hospitalario',
+        'hospital de campaña','puesto medico movil','unidad movil de salud',
+        'camion sanitario','triage portatil','clinica prefabricada',
+        'centro de atencion movil','unidad movil sanitaria',
+      ] },
+      'MOD-AUL': { label: 'Aulas / Salas modulares', kw: [
+        'aula modular','sala de clases modular','sala de clases prefabricada',
+        'aula prefabricada','aula temporal','sala temporal prefabricada',
+        'modulo educacional prefabricado','sala educacional prefabricada',
+        'espacio educativo modular','edificio modular educacion',
+        'sala de estudios portatil','laboratorio modular',
+        'biblioteca modular','sala de computacion modular',
+      ] },
+      'MOD-EST': { label: 'Estructuras / Galpones', kw: [
+        'galpon metalico','galpon prefabricado','galpon industrial',
+        'estructura metalica prefabricada','estructura de acero prefabricada',
+        'carpa industrial','toldo industrial','estructura temporal cubierta',
+        'hangar metalico','tinglado metalico','cobertizo metalico',
+        'nave industrial prefabricada','bodega modular','bodega prefabricada',
+        'cubierta metalica','techo metalico prefabricado',
+        'cerramiento perimetral','muro perimetral prefabricado',
+        'cerco perimetral metalico','cierre perimetral',
+      ] },
+    }
+  },
+
+  // ─── TRANSPORTE ───────────────────────────────────────────────
+  transporte: {
+    label: 'Transporte', icon: '🚚',
+    subsectores: {
+      'TRA-CAR': { label: 'Transporte de carga', kw: [
+        'transporte de carga','servicio de flete','servicio flete',
+        'despacho de productos','distribucion de productos','distribucion de mercaderias',
+        'traslado de mercancias','traslado de carga','logistica de distribucion',
+        'servicio de acarreo','acarreo de materiales',
+        'camion de carga','camioneta de carga','vehiculo de carga',
+        'transporte de mercaderias','contrato de transporte',
+        'servicio de transporte de productos','empresa de transporte de carga',
+        'arriendo de camion','arriendo camion',
+      ] },
+      'TRA-REF': { label: 'Transporte refrigerado', kw: [
+        'transporte refrigerado','transporte en frio','cadena de frio',
+        'camion refrigerado','vehiculo refrigerado','carga refrigerada',
+        'transporte de medicamentos','transporte de vacunas','transporte de farmacos',
+        'temperatura controlada','transporte temperatura controlada',
+        'camion isotermico','isotermico de transporte',
+        'transporte de alimentos frios','transporte de productos biologicos',
+        'cold chain',
+      ] },
+      'TRA-PAS': { label: 'Transporte de personas', kw: [
+        'transporte de personas','transporte escolar','transporte educacional',
+        'bus escolar','furgon escolar','minibus escolar',
+        'traslado de personal','traslado de funcionarios',
+        'transporte de pacientes','transporte ambulatorio',
+        'traslado medico','transporte de beneficiarios',
+        'movilizacion de funcionarios','servicio de bus institucional',
+        'contrato de bus','transporte de alumnos','movilizacion escolar',
+        'shuttle institucional',
+      ] },
+      'TRA-AMB': { label: 'Transporte sanitario', kw: [
+        'ambulancia','ambulancias','traslado de pacientes','traslado clinico',
+        'transporte sanitario','ambulancia avanzada','soporte vital avanzado',
+        'transporte critico','unidad de traslado asistencial',
+        'traslado de urgencia','servicio de rescate',
+        'transporte neonatal','incubadora de transporte',
+        'arriendo de ambulancia','servicio ambulancia',
+      ] },
+      'TRA-ESP': { label: 'Transporte especializado', kw: [
+        'transporte especial','transporte de residuos','retiro de residuos',
+        'camion tolva','camion grua','servicio de grua',
+        'transporte de maquinaria','camion plana','camion cama baja',
+        'carga sobredimensionada','camion cisterna','transporte en cisterna',
+        'transporte de liquidos','transporte de gases',
+        'transporte de materiales peligrosos','transporte hazmat',
+        'camion mixer','camion hormigon',
+      ] },
+      'TRA-ENC': { label: 'Envíos / Encomiendas', kw: [
+        'servicio de encomiendas','envio de encomiendas',
+        'envio expreso','envio urgente','servicio de mensajeria',
+        'mensajeria nacional','mensajeria local',
+        'reparto a domicilio','despacho a domicilio',
+        'servicio postal','distribucion domiciliaria',
+        'envio de documentos institucionales','courier institucional',
+        'correo institucional','servicio de correo',
+      ] },
+    }
+  },
+}
+
+// ─── ESTADO ──────────────────────────────────────────────────
+let allData = []
+let filteredData = []
+let postulaciones = new Set()
+let activeSector = 'all'
+let activeSubsector = 'all'
+let soloPostuladas = false
+let currentSort = { col: 'score', dir: -1 }
+const PAGE_SIZE = 150
+let currentPage = 0
+
+// Cargar postulaciones guardadas
+try { const s = localStorage.getItem('postulaciones_v2'); if(s) postulaciones = new Set(JSON.parse(s)) } catch(e) {}
+
+// ─── NORMALIZACIÓN ───────────────────────────────────────────
+const norm = t => String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()
+
+function col(row, ...aliases) {
+  for(const a of aliases) { if(row[a] !== undefined && row[a] !== null && row[a] !== '') return row[a] }
+  return ''
+}
+
+function enrichRow(row, idx) {
+  const id      = String(col(row,'ID','id','Código','Codigo') || `row-${idx}`)
+  const nombre  = String(col(row,'Nombre','nombre','NOMBRE') || '')
+  const org     = String(col(row,'Organismo','Institución','Institucion','institucion') || '')
+  const unidad  = String(col(row,'Unidad','Unidad de compra','Unidad de Compra') || '')
+  const montoRaw= col(row,'Monto Disponible','monto','Monto','MONTO','Presupuesto','presupuesto')
+  const monto   = parseFloat(String(montoRaw).replace(/\./g,'').replace(',','.').replace(/[^\d.]/g,'')) || 0
+  const moneda  = String(col(row,'Moneda','moneda','Tipo Moneda') || 'CLP')
+  const estado  = String(col(row,'Estado','estado') || '')
+  const convoc  = String(col(row,'Estado Convocatoria','Estado de Convocatoria') || '')
+  const cotEnv  = parseInt(col(row,'Cotizaciones Enviadas','Cotizaciones enviadas','cotizaciones enviadas','Cotizaciones','cotizaciones') || 0)
+  const cierre  = col(row,'Fecha de cierre','Fecha Cierre','Fecha de Cierre')
+  const subcat  = String(col(row,'subcat','Subcat') || '')
+  const scoreRaw= col(row,'score','Score')
+
+  // Clasificación
+  const { domain, subsector, confidence } = classify(nombre, org, subcat)
+
+  // Flags
+  const nNorm = norm(nombre)
+  const cNorm = norm(convoc)
+  const flags = {
+    segundoLlamado: cNorm.includes('segundo') || /segundo llamado|2do llamado/.test(nNorm),
+    primerLlamado:  cNorm.includes('primer') || (!cNorm.includes('segundo') && !cNorm.includes('tercer')),
+    publicada:      cNorm.includes('publicada') || cNorm.includes('recibiendo') || cNorm.includes('abierta'),
+    urgente:        /urgente|urgencia/.test(nNorm),
+    compraAgil:     /cot\d+/.test(id.toLowerCase()) || /cotizacion|compra agil/.test(nNorm),
+    sinCotizaciones:cotEnv === 0,
+    alertRestr:     row.alert_restr === true || row.alert_restr === 'TRUE',
+    alertUrg:       row.alert_urg === true || row.alert_urg === 'TRUE',
+    alertBaja:      row.alert_baja_espec === true || row.alert_baja_espec === 'TRUE',
+  }
+
+  // Score
+  let score = scoreRaw !== '' && scoreRaw !== undefined && scoreRaw !== null
+    ? Math.round(Number(scoreRaw) * 4) // normalizar 0-25 → 0-100
+    : calcScore(monto, flags, confidence)
+
+  return { _id: id, _nombre: nombre, _org: org, _unidad: unidad, _monto: monto, _moneda: moneda,
+           _estado: estado, _convoc: convoc, _cotEnv: cotEnv, _cierre: cierre,
+           _domain: domain, _subsector: subsector, _confidence: confidence,
+           _flags: flags, score: Math.min(score, 100) }
+}
+
+
+function classify(nombre, org, existingSubcat) {
+  if(existingSubcat) {
+    for(const [dId, d] of Object.entries(TAXONOMY)) {
+      if(existingSubcat in d.subsectores)
+        return { domain: dId, subsector: existingSubcat, confidence: 'high' }
+    }
+  }
+  const text = norm(nombre + ' ' + org)
+
+  // Verificar si tiene palabras de exclusión para mascotas
+  const exclMascotas = EXCL_MASCOTAS.some(exc => text.includes(norm(exc)))
+
+  let best = { domain: 'otros', subsector: '', confidence: 'low', hits: 0 }
+  for(const [dId, d] of Object.entries(TAXONOMY)) {
+    for(const [sId, s] of Object.entries(d.subsectores)) {
+      const hits = s.kw.filter(k => text.includes(norm(k))).length
+      if(hits > best.hits) {
+        if(dId === 'mascotas' && exclMascotas) continue
+        // Excluir falsos positivos de seguridad
+        const exclSeguridad = EXCL_SEGURIDAD.some(exc => text.includes(norm(exc)))
+        if(dId === 'seguridad' && exclSeguridad) continue
+        // Excluir monitor de talleres culturales de salud
+        const exclSaludMon = sId === 'C-MON' && EXCL_SALUD_MON.some(exc => text.includes(norm(exc)))
+        if(exclSaludMon) continue
+        // Excluir nutrición clínica y alimento animal de alimentación comunitaria
+        const exclAlimentacion = EXCL_ALIMENTACION.some(exc => text.includes(norm(exc)))
+        if(dId === 'alimentacion' && exclAlimentacion) continue
+        // Excluir tubos/medios de transporte de muestras del sector transporte
+        const exclTransporte = EXCL_TRANSPORTE.some(exc => text.includes(norm(exc)))
+        if(dId === 'transporte' && exclTransporte) continue
+        best = { domain: dId, subsector: sId, confidence: hits>=2?'high':'medium', hits }
+      }
+    }
+  }
+  return best
+}
+
+function calcScore(monto, flags, confidence) {
+  let s = 20
+  if(confidence === 'high')   s += 25
+  if(confidence === 'medium') s += 12
+  if(flags.segundoLlamado)    s += 20
+  if(flags.publicada && !flags.segundoLlamado) s += 10
+  if(flags.urgente)           s += 10
+  if(flags.sinCotizaciones)   s += 15
+  if(monto >= 500000)         s += 8
+  if(monto >= 1000000)        s += 7
+  if(monto >= 3000000)        s += 7
+  if(monto >= 5000000)        s += 5
+  return Math.max(0, s)
+}
+
+// ─── FILE UPLOAD ─────────────────────────────────────────────
+function handleFile(e) {
+  const file = e.target.files[0]
+  if(!file) return
+  const reader = new FileReader()
+  toast('⏳ Cargando archivo...')
+  reader.onload = ev => {
+    try {
+      // Debug temporal — mostrar en consola
+      console.log('[Portal] Leyendo archivo:', file.name, 'tamaño:', file.size, 'bytes')
+      const wb = XLSX.read(ev.target.result, { type: 'array' })
+      console.log('[Portal] Hojas encontradas:', wb.SheetNames)
+      let rows = []
+      let loadedSheets = []
+
+      // Hojas que contienen datos de licitaciones (no resúmenes ni estadísticas)
+      const DATA_SHEETS = [
+        'Sheet', 'Hoja1', 'Hoja 1', 'Data', 'Datos',
+        'Matriz A - Farmacos', 'Matriz B - Insumos', 'Matriz C - Equipamiento',
+        'Prioridad - Top 200',
+      ]
+      // Hojas a ignorar (solo estadísticas/resúmenes)
+      const SKIP_SHEETS = [
+        'Subcategorias', 'Resumen economico', 'Alertas',
+        'Distribucion modalidad', 'Distribucion estado',
+        'Regiones inferidas', 'Instituciones top',
+      ]
+
+      // Detectar si es archivo simple (1 hoja) o matriz multi-hoja
+      const dataSheets = wb.SheetNames.filter(s => !SKIP_SHEETS.includes(s))
+
+      if(dataSheets.length === 1) {
+        // Archivo simple — leer toda la hoja sin límite
+        const ws = wb.Sheets[dataSheets[0]]
+        rows = XLSX.utils.sheet_to_json(ws, { defval: '' })
+        loadedSheets = [dataSheets[0]]
+      } else {
+        // Matriz multi-hoja — combinar las hojas de datos
+        const targetSheets = dataSheets.filter(s => DATA_SHEETS.includes(s))
+        const sheetsToRead = targetSheets.length > 0 ? targetSheets : dataSheets.slice(0, 4)
+        const seenIds = new Set()
+        for(const sheetName of sheetsToRead) {
+          const ws = wb.Sheets[sheetName]
+          if(!ws) continue
+          const sheetRows = XLSX.utils.sheet_to_json(ws, { defval: '' })
+          // Evitar duplicados por ID
+          for(const r of sheetRows) {
+            const id = String(r['ID'] || r['id'] || r['Código'] || '')
+            if(id && seenIds.has(id)) continue
+            if(id) seenIds.add(id)
+            rows.push(r)
+          }
+          loadedSheets.push(sheetName)
+        }
+      }
+
+      allData = rows.map((r, i) => enrichRow(r, i))
+      document.getElementById('initial-state').style.display = 'none'
+      aplicarFiltros()
+      const sheetInfo = loadedSheets.length > 1
+        ? `${loadedSheets.length} hojas combinadas`
+        : `"${loadedSheets[0]}"`
+      toast(`✓ ${allData.length.toLocaleString('es-CL')} filas cargadas desde ${sheetInfo}`)
+    } catch(err) {
+      toast('✗ Error: ' + (err.message || 'No se pudo leer el archivo'))
+      console.error('[Portal] Error carga:', err)
+    }
+  }
+  reader.onerror = () => { toast('✗ Error leyendo el archivo'); console.error('FileReader error') }
+  reader.readAsArrayBuffer(file)
+}
+
+// ─── SIDEBAR TREE ────────────────────────────────────────────
+function buildSectorTree() {
+  const tree = document.getElementById('sector-tree')
+  tree.innerHTML = ''
+
+  const allBtn = document.createElement('div')
+  allBtn.className = 'sector-item'
+  allBtn.innerHTML = `<button class="sector-btn ${activeSector==='all'?'active':''}" onclick="selectSector('all')">
+    <span class="sector-icon">🏠</span> Todos los sectores
+    <span class="sector-count" id="cnt-all">${allData.length}</span>
+  </button>`
+  tree.appendChild(allBtn)
+
+  for(const [dId, d] of Object.entries(TAXONOMY)) {
+    const cnt = allData.filter(r => r._domain === dId).length
+    const item = document.createElement('div')
+    item.className = 'sector-item'
+    item.innerHTML = `<button class="sector-btn ${activeSector===dId?'active':''}" onclick="selectSector('${dId}')">
+      <span class="sector-icon">${d.icon}</span> ${d.label}
+      <span class="sector-count">${cnt}</span>
+    </button>
+    <div class="subsector-list" id="sub-${dId}" style="${activeSector===dId?'':'display:none'}">
+      <button class="subsector-btn ${activeSector===dId&&activeSubsector==='all'?'active':''}" onclick="selectSubsector('all')">Todos</button>
+      ${Object.entries(d.subsectores).map(([sId,s]) => {
+        const scnt = allData.filter(r=>r._subsector===sId).length
+        return `<button class="subsector-btn ${activeSubsector===sId?'active':''}" onclick="selectSubsector('${sId}')">
+          ${s.label} <span style="color:var(--text3)">${scnt}</span>
+        </button>`
+      }).join('')}
+    </div>`
+    tree.appendChild(item)
+  }
+}
+
+function selectSector(id) {
+  activeSector = id; activeSubsector = 'all'
+  buildSectorTree(); aplicarFiltros()
+}
+function selectSubsector(id) {
+  activeSubsector = id; buildSectorTree(); aplicarFiltros()
+}
+
+// ─── FILTROS ─────────────────────────────────────────────────
+function aplicarFiltros() {
+  const search  = norm(document.getElementById('search').value)
+  const llamado = document.getElementById('f-llamado').value
+  const minM    = parseFloat(document.getElementById('f-min').value) || 0
+  const maxM    = parseFloat(document.getElementById('f-max').value) || Infinity
+  const cotF    = document.getElementById('f-cot').value
+  const sortV   = document.getElementById('f-sort').value
+
+  let data = [...allData]
+
+  if(activeSector !== 'all')    data = data.filter(r => r._domain === activeSector)
+  if(activeSubsector !== 'all') data = data.filter(r => r._subsector === activeSubsector)
+  if(search) data = data.filter(r =>
+    norm(r._nombre).includes(search) || norm(r._org).includes(search) || norm(r._id).includes(search))
+  if(llamado === 'segundo') data = data.filter(r => r._flags.segundoLlamado)
+  if(llamado === 'primero') data = data.filter(r => r._flags.primerLlamado && !r._flags.segundoLlamado)
+  if(llamado === 'publicada') data = data.filter(r => r._flags.publicada && !r._flags.segundoLlamado)
+  if(minM > 0) data = data.filter(r => r._monto >= minM)
+  if(maxM < Infinity) data = data.filter(r => r._monto <= maxM)
+  if(cotF === '0')   data = data.filter(r => r._cotEnv === 0)
+  if(cotF === 'few') data = data.filter(r => r._cotEnv >= 1 && r._cotEnv <= 3)
+  if(soloPostuladas) data = data.filter(r => postulaciones.has(r._id))
+
+  // Ordenar
+  if(sortV === 'score')      data.sort((a,b) => b.score - a.score)
+  if(sortV === 'monto_desc') data.sort((a,b) => b._monto - a._monto)
+  if(sortV === 'monto_asc')  data.sort((a,b) => a._monto - b._monto)
+  if(sortV === 'cierre')     data.sort((a,b) => new Date(a._cierre) - new Date(b._cierre))
+  if(sortV === 'organismo')  data.sort((a,b) => String(a.organismo||'').localeCompare(String(b.organismo||''),'es'))
+  if(sortV === 'organismo_desc') data.sort((a,b) => String(b.organismo||'').localeCompare(String(a.organismo||''),'es'))
+
+  filteredData = data
+  currentPage = 0
+  renderTable()
+  updateStats()
+  buildSectorTree()
+}
+
+function sortBy(col) {
+  const sortV = col === 'score' ? 'score' : 'monto_desc'
+  document.getElementById('f-sort').value = sortV
+  aplicarFiltros()
+}
+
+function toggleFiltroPostuladas(btn) {
+  soloPostuladas = !soloPostuladas
+  btn.classList.toggle('active', soloPostuladas)
+  aplicarFiltros()
+}
+
+function resetFiltros() {
+  document.getElementById('search').value = ''
+  document.getElementById('f-llamado').value = 'all'
+  document.getElementById('f-min').value = ''
+  document.getElementById('f-max').value = ''
+  document.getElementById('f-cot').value = 'all'
+  document.getElementById('f-sort').value = 'score'
+  activeSector = 'all'; activeSubsector = 'all'; soloPostuladas = false
+  document.getElementById('f-postuladas').classList.remove('active')
+  buildSectorTree(); aplicarFiltros()
+}
+
+// ─── RENDER TABLA ────────────────────────────────────────────
+function renderTable() {
+  const tbody = document.getElementById('tbody')
+  const empty = document.getElementById('empty-state')
+
+  if(!filteredData.length) {
+    tbody.innerHTML = ''
+    empty.style.display = allData.length ? 'block' : 'none'
+    renderPager()
+    return
+  }
+  empty.style.display = 'none'
+
+  const start = currentPage * PAGE_SIZE
+  const pageData = filteredData.slice(start, start + PAGE_SIZE)
+
+  tbody.innerHTML = pageData.map(r => {
+    const saved = postulaciones.has(r._id)
+    const sc    = r.score >= 70 ? 'score-hi' : r.score >= 40 ? 'score-mid' : 'score-lo'
+    const cotCls = r._cotEnv === 0 ? 'cot-0' : r._cotEnv <= 3 ? 'cot-few' : 'cot-many'
+    const domain= TAXONOMY[r._domain]
+    const sub   = domain?.subsectores[r._subsector]
+    const cierre= r._cierre ? fmtDate(r._cierre) : '—'
+    const montoFmt = r._monto > 0
+      ? r._monto.toLocaleString('es-CL')
+      : null
+    const monto = montoFmt
+      ? `<div class="td-monto-val">${r._moneda==='UTM'?'':'$'}${montoFmt}</div><div class="td-moneda">${r._moneda||'CLP'}</div>`
+      : '<span style="color:var(--text3)">—</span>'
+
+    const alertas = [
+      r._flags.segundoLlamado && `<span class="badge badge-amber">2° llamado</span>`,
+      r._flags.publicada && !r._flags.segundoLlamado && `<span class="badge badge-green">Publicada</span>`,
+      r._flags.urgente        && `<span class="badge badge-red">urgente</span>`,
+      r._flags.alertRestr     && `<span class="badge badge-red">restrictivo</span>`,
+      r._flags.alertBaja      && `<span class="badge badge-gray">baja espec.</span>`,
+      r._flags.sinCotizaciones && `<span class="badge badge-green">sin cotiz.</span>`,
+    ].filter(Boolean).join('')
+
+    return `<tr class="${saved?'selected':''}" data-id="${r._id}">
+      <td><button class="check-btn ${saved?'checked':''}" onclick="togglePost('${r._id}')" title="${saved?'Quitar':'Agregar a postulaciones'}">${saved?'✓':''}</button></td>
+      <td class="td-score"><div class="score-circle ${sc}">${r.score}</div></td>
+      <td class="td-id">${r._id}</td>
+      <td class="td-nombre">
+        <strong>${r._nombre || '—'}</strong>
+        <span>${domain?domain.icon+' ':''}<span class="badge badge-blue">${sub?.label||r._domain}</span></span>
+      </td>
+      <td class="td-org">${r._org}</td>
+      <td class="td-monto">${monto}</td>
+      <td>${r._flags.segundoLlamado ? '<span class="badge badge-amber">2° llamado</span>' : r._flags.publicada ? '<span class="badge badge-green">Publicada</span>' : '<span class="badge badge-gray">1° llamado</span>'}</td>
+      <td class="td-cot"><span class="cot-pill ${cotCls}">${r._cotEnv}</span></td>
+      <td style="font-family:var(--mono);font-size:10px;white-space:nowrap">${cierre}</td>
+      <td>${alertas||'—'}</td>
+    </tr>`
+  }).join('')
+  renderPager()
+}
+
+function renderPager() {
+  const total = filteredData.length
+  const totalPages = Math.ceil(total / PAGE_SIZE)
+  let pager = document.getElementById('pager')
+  if(!pager) return
+  if(totalPages <= 1) { pager.innerHTML = ''; return }
+  const start = currentPage * PAGE_SIZE + 1
+  const end = Math.min((currentPage + 1) * PAGE_SIZE, total)
+  pager.innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 20px;border-top:1px solid var(--border);background:var(--surface);font-family:var(--mono);font-size:11px;color:var(--text2)">
+      <button onclick="goPage(0)" ${currentPage===0?'disabled':''} style="padding:3px 8px;border:1px solid var(--border);border-radius:4px;background:transparent;cursor:pointer;font-family:var(--mono);font-size:11px">«</button>
+      <button onclick="goPage(${currentPage-1})" ${currentPage===0?'disabled':''} style="padding:3px 8px;border:1px solid var(--border);border-radius:4px;background:transparent;cursor:pointer;font-family:var(--mono);font-size:11px">‹ Anterior</button>
+      <span>Mostrando <strong>${start.toLocaleString('es-CL')}–${end.toLocaleString('es-CL')}</strong> de <strong>${total.toLocaleString('es-CL')}</strong></span>
+      <button onclick="goPage(${currentPage+1})" ${currentPage>=totalPages-1?'disabled':''} style="padding:3px 8px;border:1px solid var(--border);border-radius:4px;background:transparent;cursor:pointer;font-family:var(--mono);font-size:11px">Siguiente ›</button>
+      <button onclick="goPage(${totalPages-1})" ${currentPage>=totalPages-1?'disabled':''} style="padding:3px 8px;border:1px solid var(--border);border-radius:4px;background:transparent;cursor:pointer;font-family:var(--mono);font-size:11px">»</button>
+      <span style="color:var(--text3)">Pág. ${currentPage+1} / ${totalPages}</span>
+    </div>
+  `
+}
+
+function goPage(p) {
+  const totalPages = Math.ceil(filteredData.length / PAGE_SIZE)
+  currentPage = Math.max(0, Math.min(p, totalPages - 1))
+  renderTable()
+  document.querySelector('.table-wrap').scrollTop = 0
+}
+
+// ─── STATS BAR ───────────────────────────────────────────────
+function updateStats() {
+  const data = filteredData
+  document.getElementById('st-total').textContent   = data.length
+  document.getElementById('st-segundos').textContent = data.filter(r=>r._flags.segundoLlamado).length
+  document.getElementById('st-sin-cot').textContent  = data.filter(r=>r._flags.sinCotizaciones).length
+  const total = data.reduce((s,r) => s+(r._monto||0), 0)
+  document.getElementById('st-monto').textContent   = total > 0 ? '$'+Math.round(total/1000).toLocaleString('es-CL')+'K' : '$0'
+  document.getElementById('st-post').textContent    = postulaciones.size
+  document.getElementById('post-count').textContent = postulaciones.size
+}
+
+// ─── POSTULACIONES ───────────────────────────────────────────
+function togglePost(id) {
+  if(postulaciones.has(id)) postulaciones.delete(id)
+  else postulaciones.add(id)
+  try { localStorage.setItem('postulaciones_v2', JSON.stringify([...postulaciones])) } catch(e) {}
+  renderTable(); updateStats()
+}
+
+function limpiarPostulaciones() {
+  if(!postulaciones.size) return
+  postulaciones.clear()
+  try { localStorage.removeItem('postulaciones_v2') } catch(e) {}
+  renderTable(); updateStats(); toast('Selección limpiada')
+}
+
+function exportarPostulaciones() {
+  if(!postulaciones.size) { toast('Sin postulaciones seleccionadas'); return }
+  const rows = allData.filter(r => postulaciones.has(r._id))
+  const data = rows.map(r => ({
+    'ID':               r._id,
+    'Nombre':           r._nombre,
+    'Organismo':        r._org,
+    'Sector':           TAXONOMY[r._domain]?.label || r._domain,
+    'Subsector':        TAXONOMY[r._domain]?.subsectores[r._subsector]?.label || r._subsector,
+    'Monto':            r._monto,
+    'Moneda':           r._moneda,
+    'Score':            r.score,
+    'Llamado':          r._flags.segundoLlamado ? '2° llamado' : '1° llamado',
+    'Cotizaciones env': r._cotEnv,
+    'Cierre':           r._cierre || '',
+    'Urgente':          r._flags.urgente ? 'Sí' : 'No',
+    'Sin cotizaciones': r._flags.sinCotizaciones ? 'Sí' : 'No',
+  }))
+
+  const ws  = XLSX.utils.json_to_sheet(data)
+  const wb  = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(wb, ws, 'Postulaciones')
+  XLSX.writeFile(wb, `postulaciones_${fmtDateFile()}.xlsx`)
+  toast(`✓ ${data.length} postulaciones exportadas`)
+}
+
+// ─── UTILS ───────────────────────────────────────────────────
+function fmtDate(val) {
+  if(!val) return '—'
+  const d = new Date(val)
+  if(isNaN(d)) return String(val).substring(0,10)
+  return d.toLocaleDateString('es-CL', { day:'2-digit', month:'2-digit', year:'2-digit' })
+    + ' ' + d.toLocaleTimeString('es-CL', { hour:'2-digit', minute:'2-digit' })
+}
+function fmtDateFile() {
+  const d = new Date()
+  return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`
+}
+function toast(msg) {
+  const t = document.getElementById('toast')
+  t.textContent = msg; t.classList.add('show')
+  setTimeout(() => t.classList.remove('show'), 2500)
+}
+
+
+// ─── CHIPS RÁPIDOS ───────────────────────────────────────────
+let activeChip = null
+
+function quickSearch(term, subsector) {
+  // Resetear chips activos
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'))
+  const chips = document.querySelectorAll('.chip')
+  // Activar chip clicado
+  event.target.classList.add('active')
+  
+  // Aplicar filtro de subsector y sector
+  for(const [dId, d] of Object.entries(TAXONOMY)) {
+    if(subsector in d.subsectores) {
+      activeSector = dId
+      activeSubsector = subsector
+      break
+    }
+  }
+  document.getElementById('search').value = ''
+  buildSectorTree()
+  aplicarFiltros()
+}
+
+function quickSegundo(btn) {
+  btn.classList.toggle('active')
+  const sel = document.getElementById('f-llamado')
+  sel.value = btn.classList.contains('active') ? 'segundo' : 'all'
+  aplicarFiltros()
+}
+
+function quickPublicada(btn) {
+  btn.classList.toggle('active')
+  const sel = document.getElementById('f-llamado')
+  sel.value = btn.classList.contains('active') ? 'publicada' : 'all'
+  aplicarFiltros()
+}
+
+function quickSinCot(btn) {
+  btn.classList.toggle('active')
+  const sel = document.getElementById('f-cot')
+  sel.value = btn.classList.contains('active') ? '0' : 'all'
+  aplicarFiltros()
+}
+
+// ─── INIT ────────────────────────────────────────────────────
+buildSectorTree()
+updateStats()
+
+// Datos de demo para mostrar sin archivo
+const DEMO = [
+  {ID:'800-1833-COT26',       Nombre:'CONTENEDOR DE ORINA ESTERIL TAPA VERDE 120ML',                                  Organismo:'UNIVERSIDAD DE CHILE',                        subcat:'B-LAB', score:25, 'Monto Disponible':6988900, Moneda:'CLP', 'Estado Convocatoria':'Primer llamado',  'Cotizaciones Enviadas':2, 'Fecha de cierre':'2026-03-28 16:00', alert_restr:true},
+  {ID:'608-1715-COT26',       Nombre:'INSUMO EQUIVALENTE A LIGASURE MARYLAND 5MM X 23CM',                            Organismo:'HOSPITAL DR GUSTAVO FRICKE DE VIÑA DEL MAR',  subcat:'B-CIR', score:10, 'Monto Disponible':6700000, Moneda:'CLP', 'Estado Convocatoria':'Primer llamado',  'Cotizaciones Enviadas':0, 'Fecha de cierre':'2026-03-27 12:00'},
+  {ID:'1057501-1028-COT26',   Nombre:'CATETER ARTERIAL UMBILICAL 3.5MM LUMEN RADIOPACO POLIURETANO',                 Organismo:'COMPLEJO ASISTENCIAL DR. SOTERO DEL RIO',     subcat:'B-CIR', score:15, 'Monto Disponible':450000,  Moneda:'CLP', 'Estado Convocatoria':'Segundo llamado', 'Cotizaciones Enviadas':3, 'Fecha de cierre':'2026-03-26 16:00'},
+  {ID:'4468-25-COT26',        Nombre:'ADQUISICION DE PRODUCTOS VETERINARIOS PARA EL PRIMER SEMESTRE 2026',           Organismo:'I MUNICIPALIDAD DE SIERRA GORDA',             subcat:'',      score:0,  'Monto Disponible':6808419, Moneda:'CLP', 'Estado Convocatoria':'Primer llamado',  'Cotizaciones Enviadas':0, 'Fecha de cierre':'2026-03-26 17:00'},
+  {ID:'1057417-1233-COT26',   Nombre:'SOLUCION PARA TRR CON CALCIO [UNIDAD]',                                        Organismo:'COMPLEJO ASISTENCIAL DR.VICTOR RIOS RUIZ',    subcat:'A-FARM',score:10, 'Monto Disponible':5800000, Moneda:'CLP', 'Estado Convocatoria':'Segundo llamado', 'Cotizaciones Enviadas':0, 'Fecha de cierre':'2026-03-25 16:00'},
+  {ID:'2548-52-COT26',        Nombre:'ADQUISICIÓN DE FÁRMACOS HIPOGLICEMIANTES PARA FARMACIA COMUNAL',               Organismo:'I MUNICIPALIDAD DE PADRE LAS CASAS',          subcat:'A-FARM',score:0,  'Monto Disponible':5000000, Moneda:'CLP', 'Estado Convocatoria':'Primer llamado',  'Cotizaciones Enviadas':1, 'Fecha de cierre':'2026-03-29 10:00'},
+  {ID:'4377-133-COT26',       Nombre:'SERVICIO DE SEGURIDAD PRIVADA',                                                Organismo:'I MUNICIPALIDAD DE SAN ROSENDO',              subcat:'',      score:0,  'Monto Disponible':2000000, Moneda:'CLP', 'Estado Convocatoria':'Primer llamado',  'Cotizaciones Enviadas':1, 'Fecha de cierre':'2026-03-24 10:00'},
+  {ID:'2215-317-COT26',       Nombre:'KIT PARA LABORATORIO CLINICO',                                                 Organismo:'SERVICIO DE SALUD ANTOFAGASTA',               subcat:'B-LAB', score:0,  'Monto Disponible':3000000, Moneda:'CLP', 'Estado Convocatoria':'Primer llamado',  'Cotizaciones Enviadas':1, 'Fecha de cierre':'2026-03-28 12:00'},
+  {ID:'1692-143-COT26',       Nombre:'ADQUISICIÓN DE SOAP PARA VEHÍCULOS HOSPITAL COCHRANE',                         Organismo:'SERVICIO NACIONAL DE SALUD HOSPITAL COCHRANE',subcat:'',      score:0,  'Monto Disponible':150000,  Moneda:'CLP', 'Estado Convocatoria':'Segundo llamado', 'Cotizaciones Enviadas':0, 'Fecha de cierre':'2026-03-23 14:00'},
+  {ID:'3336-11-COT26',        Nombre:'EQUIPO POSTA TRAIGUEN — BALANZA',                                              Organismo:'I MUNICIPALIDAD DE LA UNION',                 subcat:'C-MON', score:0,  'Monto Disponible':4200600, Moneda:'CLP', 'Estado Convocatoria':'Primer llamado',  'Cotizaciones Enviadas':0, 'Fecha de cierre':'2026-03-29 09:00'},
+  {ID:'2036-83-COT26',        Nombre:'MANTENIMIENTO PREVENTIVO EQUIPOS RAYOS X HOSPITAL LONCOCHE',                   Organismo:'SERVICIO DE SALUD ARAUCANÍA SUR',             subcat:'C-IMG', score:8,  'Monto Disponible':2200000, Moneda:'CLP', 'Estado Convocatoria':'Primer llamado',  'Cotizaciones Enviadas':3, 'Fecha de cierre':'2026-03-30 16:00'},
+  {ID:'1620-71-COT26',        Nombre:'INSUMOS DE CURACIONES AVANZADAS PSCV AÑO 2026',                                Organismo:'SERVICIO DE SALUD HOSPITAL CHIMBARONGO',      subcat:'B-CIR', score:0,  'Monto Disponible':6000000, Moneda:'CLP', 'Estado Convocatoria':'Segundo llamado', 'Cotizaciones Enviadas':0, 'Fecha de cierre':'2026-03-31 16:00'},
+  {ID:'1058024-489-COT26',    Nombre:'ADQUISICION DE ADALIMUMAB 40MG — TRATAMIENTO ARTRITIS REUMATOIDE',             Organismo:'COMPLEJO ASISTENCIAL DR. VICTOR RIOS RUIZ',   subcat:'A-FARM',score:0,  'Monto Disponible':4500000, Moneda:'CLP', 'Estado Convocatoria':'Segundo llamado', 'Cotizaciones Enviadas':0, 'Fecha de cierre':'2026-04-01 12:00'},
+  {ID:'777304-927-COT26',     Nombre:'AGUJA RODILLA TIPO SCORPION — INSUMO QUIRÚRGICO',                              Organismo:'HOSPITAL METROPOLITANO DE LA FLORIDA',        subcat:'B-CIR', score:10, 'Monto Disponible':6988000, Moneda:'CLP', 'Estado Convocatoria':'Primer llamado',  'Cotizaciones Enviadas':2, 'Fecha de cierre':'2026-03-27 16:00'},
+  {ID:'608-1829-COT26',       Nombre:'INSUMOS MARZO — TELFA PAD ADHESIVO DE GASA 10CM X 15CM',                       Organismo:'HOSPITAL DR GUSTAVO FRICKE DE VIÑA DEL MAR',  subcat:'B-CIR', score:0,  'Monto Disponible':2863000, Moneda:'CLP', 'Estado Convocatoria':'Primer llamado',  'Cotizaciones Enviadas':1, 'Fecha de cierre':'2026-03-25 10:00'},
+  {ID:'3130-111-COT26',       Nombre:'SILLAS DE RUEDA ENDOSCOPIA',                                                   Organismo:'HOSPITAL REGIONAL',                           subcat:'B-CIR', score:0,  'Monto Disponible':300000,  Moneda:'CLP', 'Estado Convocatoria':'Primer llamado',  'Cotizaciones Enviadas':1, 'Fecha de cierre':'2026-03-24 16:00'},
+]
+allData = DEMO.map((r,i) => enrichRow(r,i))
+aplicarFiltros()
+document.getElementById('initial-state').style.display = 'none'
+</script>
+</body>
+</html>
